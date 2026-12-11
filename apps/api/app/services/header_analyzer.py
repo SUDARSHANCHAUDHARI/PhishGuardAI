@@ -12,8 +12,14 @@ def analyze_headers(email_data: dict) -> list[dict]:
         "dkim": "email.auth.dkim_fail",
         "dmarc": "email.auth.dmarc_fail",
     }
+    # Received-SPF starts with the result ("fail (...)"), not "spf=fail".
+    received_spf = str(email_data.get("received_spf", "")).strip().lower()
     for check, kind in checks.items():
-        if f"{check}=fail" in auth or f"{check}=softfail" in auth:
+        if (
+            f"{check}=fail" in auth
+            or f"{check}=softfail" in auth
+            or (check == "spf" and received_spf.startswith(("fail", "softfail")))
+        ):
             findings.append(
                 {
                     "kind": kind,
