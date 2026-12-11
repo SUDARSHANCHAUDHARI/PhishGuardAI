@@ -11,15 +11,13 @@ def parse_email(path: Path) -> dict:
     """Parse an email file."""
     message = BytesParser(policy=policy.default).parsebytes(path.read_bytes())
     body_parts: list[str] = []
-    if message.is_multipart():
-        for part in message.walk():
-            if part.get_content_type() in {"text/plain", "text/html"}:
-                try:
-                    body_parts.append(part.get_content())
-                except LookupError:
-                    continue
-    else:
-        body_parts.append(message.get_content())
+    # walk() yields the message itself when it is not multipart.
+    for part in message.walk():
+        if part.get_content_type() in {"text/plain", "text/html"}:
+            try:
+                body_parts.append(part.get_content())
+            except LookupError:
+                continue
 
     return {
         "subject": str(message.get("subject", "")),

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from apps.api.app.cli import analyze_email, build_triage_report
+from apps.api.app.cli import analyze_email, build_report, build_triage_report
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,6 +57,41 @@ class PhishGuardTests(unittest.TestCase):
 
         self.assertIn("PhishGuard AI Triage", triage)
         self.assertIn("High Priority Findings", triage)
+
+    def _analyze_raw(self, raw: str) -> tuple[list[dict], dict]:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "mail.eml")
+            path.write_text(raw, encoding="utf-8")
+            _, findings, summary = analyze_email(path)
+        return findings, summary
+
+    def test_link_checks_resist_lookalike_and_port_tricks(self) -> None:
+        findings, _ = self._analyze_raw(
+            "From: a@b.com\nSubject: x\nContent-Type: text/plain\n\n"
+            "http://secure-login-example.com/x http://bit.ly:80/y http://[bad\n"
+        )
+        kinds = [finding["kind"] for finding in findings]
+
+        self.assertIn("email.link.suspicious_host", kinds)
+        self.assertIn("email.link.shortener", kinds)
+
+    def test_non_text_single_part_and_received_spf(self) -> None:
+        findings, _ = self._analyze_raw(
+            "From: a@b.com\nSubject: x\nReceived-SPF: softfail (x)\nContent-Type: application/octet-stream\n\nAAAA\n"
+        )
+
+        self.assertIn("email.auth.spf_fail", {finding["kind"] for finding in findings})
+
+    def test_report_escapes_untrusted_markdown(self) -> None:
+        findings, summary = self._analyze_raw(
+            "From: a@b.com\nSubject: <img src=http://evil.test/b> [x](http://evil.test)\n"
+            "Content-Type: text/plain\n\nhttp://login.evil.test/`[a](http://evil.test)\n"
+        )
+        report = build_report(summary, findings)
+
+        self.assertIn("\\<img", report)
+        self.assertNotIn("[x](", report)
+        self.assertNotIn("`[a](", report)
 
 
 if __name__ == "__main__":

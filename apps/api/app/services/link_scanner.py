@@ -21,7 +21,11 @@ def scan_links(email_data: dict) -> list[dict]:
         if cleaned in seen:
             continue
         seen.add(cleaned)
-        host = urlparse(cleaned).netloc.lower()
+        try:
+            # hostname drops userinfo and port, so "bit.ly:80" still matches.
+            host = urlparse(cleaned).hostname or ""
+        except ValueError:
+            continue
         if host in SHORTENERS:
             findings.append(
                 {
@@ -31,7 +35,7 @@ def scan_links(email_data: dict) -> list[dict]:
                     "evidence": {"url": cleaned},
                 }
             )
-        if any(term in host for term in SUSPICIOUS_HOST_TERMS) and not host.endswith("example.com"):
+        if any(term in host for term in SUSPICIOUS_HOST_TERMS) and host != "example.com" and not host.endswith(".example.com"):
             findings.append(
                 {
                     "kind": "email.link.suspicious_host",

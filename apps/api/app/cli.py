@@ -61,7 +61,14 @@ def analyze_email(path: Path) -> tuple[dict, list[dict], dict]:
 
 
 def _evidence_text(finding: dict) -> str:
-    return json.dumps(finding.get("evidence", {}), sort_keys=True)
+    # Escape backticks so attacker text cannot close the code span it sits in.
+    return json.dumps(finding.get("evidence", {}), sort_keys=True).replace("`", "\\u0060")
+
+
+def _md(text: str) -> str:
+    """Escape untrusted email text so it renders as plain text, not links, images or HTML."""
+    text = " ".join(str(text).split())
+    return "".join(f"\\{char}" if char in "\\`*_[]()<>!#|" else char for char in text)
 
 
 def build_report(summary: dict, findings: list[dict]) -> str:
@@ -72,8 +79,8 @@ def build_report(summary: dict, findings: list[dict]) -> str:
         "",
         "## Summary",
         "",
-        f"- Subject: {summary['subject']}",
-        f"- From: {summary['from']}",
+        f"- Subject: {_md(summary['subject'])}",
+        f"- From: {_md(summary['from'])}",
         f"- Findings: {summary['findings']}",
         f"- Risk score: {summary['risk_score']}/100",
         f"- Risk level: {summary['risk_level']}",
