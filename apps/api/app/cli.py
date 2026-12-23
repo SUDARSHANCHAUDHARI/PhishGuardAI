@@ -155,6 +155,9 @@ def main() -> None:
     parser.add_argument("--email", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, default=Path("data/reports"))
     args = parser.parse_args()
+    for path in [args.email]:
+        if path.is_dir() or not path.exists():
+            parser.error(f"input file not found: {path}")
 
     email_data, findings, summary = analyze_email(args.email)
     args.out_dir.mkdir(parents=True, exist_ok=True)
