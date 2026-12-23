@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phishguardai"
-version = "1.0.0"
+version = "1.0.2"
 description = "Phishing email analyzer that explains header, sender, language, and link risks in plain English"
 readme = "README.md"
 license = { file = "LICENSE" }

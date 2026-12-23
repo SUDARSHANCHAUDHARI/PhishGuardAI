@@ -71,12 +71,12 @@ python3 main.py --help
 Analyze the included sample phishing email:
 
 ```bash
-python3 main.py --email data/samples/phish-sample.eml --out-dir data/reports
+python3 main.py --email data/samples/phishing.eml --out-dir data/reports
 ```
 
 Generated outputs in `data/reports/`:
 
-- `headers.json` — parsed email headers
+- `email.json` — parsed email
 - `findings.json` — detected phishing indicators
 - `summary.json` — risk score and severity breakdown
 - `report.md` — plain-English Markdown analysis
